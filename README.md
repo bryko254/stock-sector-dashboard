@@ -4,6 +4,8 @@ A Streamlit dashboard that tracks stock performance by sector, ranks individual 
 
 This project was built as a portfolio-ready version of a common freelance request: "Build a Python dashboard that classifies stock performance by sector and provides visual insights."
 
+Live demo: https://stock-sector-dashboard.streamlit.app/
+
 ## Features
 
 - Streamlit web dashboard
@@ -29,6 +31,10 @@ This project was built as a portfolio-ready version of a common freelance reques
 ### Rankings table
 
 ![Rankings table](assets/screenshots/rankings-table.png)
+
+### Deployed app
+
+![Deployed app](assets/screenshots/deployed-app.png)
 
 ## Run locally
 

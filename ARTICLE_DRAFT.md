@@ -4,6 +4,18 @@
 
 Investors often look at individual stock performance, but sector context matters. A stock can be up 5 percent and still be weak if its sector is up 15 percent. This project builds a small dashboard that compares stocks inside their sectors and classifies each ticker as outperforming, neutral, or lagging.
 
+Live demo:
+
+```text
+https://stock-sector-dashboard.streamlit.app/
+```
+
+GitHub repository:
+
+```text
+https://github.com/bryko254/stock-sector-dashboard
+```
+
 ## What the dashboard does
 
 The dashboard lets a user:
@@ -75,6 +87,12 @@ The interface has three layers:
 ## Deployment
 
 Streamlit Community Cloud is a good fit because it can deploy directly from GitHub and does not require managing a server. The app defaults to sample data so the live demo remains usable even if the external market data provider is unavailable.
+
+Suggested screenshot:
+
+```text
+assets/screenshots/deployed-app.png
+```
 
 ## Next improvements
 
