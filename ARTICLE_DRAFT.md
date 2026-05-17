@@ -1,8 +1,12 @@
 # Building a Stock Sector Performance Dashboard with Python and Streamlit
 
-## Introduction
+When clients ask for a "dashboard," the real work is usually not the charting library. The real work is turning a loose business question into a clear data model, useful metrics, and an interface that makes decisions easier.
 
-Investors often look at individual stock performance, but sector context matters. A stock can be up 5 percent and still be weak if its sector is up 15 percent. This project builds a small dashboard that compares stocks inside their sectors and classifies each ticker as outperforming, neutral, or lagging.
+For this build, the brief was simple:
+
+> Build a Python dashboard that tracks and classifies stock performance within specific sectors, with visual insights into sector trends.
+
+I turned that into a Streamlit app that compares stocks inside their sectors, ranks top and bottom performers, supports CSV uploads, and includes optional live market data through `yfinance`.
 
 Live demo:
 
@@ -16,17 +20,21 @@ GitHub repository:
 https://github.com/bryko254/stock-sector-dashboard
 ```
 
-## What the dashboard does
+## The Problem
 
-The dashboard lets a user:
+Looking at one stock in isolation can be misleading.
 
-- Track stocks grouped by sector
-- Upload their own CSV price history
-- Compare indexed price trends
-- Rank sectors by return
-- Classify individual stocks against their sector average
-- Review volatility and drawdown
-- Filter by sector, ticker, and date range
+If a stock is up 5 percent, that sounds good. But if the sector is up 15 percent over the same period, the stock may actually be underperforming. The reverse is also true: a stock down 2 percent might be holding up well if its whole sector is down much more.
+
+So the dashboard needed to answer a few practical questions:
+
+- Which sector is performing best?
+- Which stocks are outperforming their sector?
+- Which stocks are lagging?
+- How volatile is each stock?
+- Can a user bring their own price history?
+
+That last point matters for client work. Many clients do not want to depend only on a public market data source. They may have internal watchlists, exported reports, or curated datasets. That is why I included a CSV upload mode in addition to sample data and optional live Yahoo Finance data.
 
 Suggested screenshot:
 
@@ -34,25 +42,54 @@ Suggested screenshot:
 assets/screenshots/dashboard-overview.png
 ```
 
-## Tech stack
+## The Tech Stack
 
-- Python for the core logic
-- Pandas for data analysis
+The app uses a deliberately simple Python stack:
+
+- Streamlit for the web app
+- Pandas for data cleaning and metrics
 - Plotly for interactive charts
-- Streamlit for the web interface
 - yfinance for optional live price data
+- Pytest for testing the analytics logic
 
-## Data model
+I kept the analytics code separate from the Streamlit UI. That makes the project easier to test and easier to extend later.
 
-The app stores price data in a simple table:
+The main files are:
+
+```text
+app.py
+analytics.py
+requirements.txt
+tests/test_analytics.py
+```
+
+`app.py` handles the Streamlit interface. `analytics.py` handles the reusable calculations and CSV validation.
+
+## The Data Model
+
+The app expects price data in a simple format:
 
 ```text
 date, ticker, company, sector, close
 ```
 
-That structure keeps the analysis flexible because the dashboard can work with live data, CSV data, or deterministic sample data.
+Only four columns are required:
 
-CSV upload support is important for client work because many clients already have internal watchlists, exported reports, or manually curated stock universes. The app validates the uploaded file, normalizes ticker symbols, removes invalid prices, and ensures every ticker has at least two observations before calculating returns.
+```text
+date, ticker, sector, close
+```
+
+The `company` column is optional. If it is missing, the app uses the ticker symbol as the company label.
+
+This small schema gives the app enough structure to calculate sector returns, stock-level returns, volatility, maximum drawdown, and relative performance.
+
+For CSV uploads, the app validates the data before running calculations. It:
+
+- parses dates
+- normalizes ticker symbols
+- converts close prices to numbers
+- removes invalid or non-positive prices
+- checks that every ticker has at least two dated prices
 
 Suggested screenshot:
 
@@ -60,15 +97,35 @@ Suggested screenshot:
 assets/screenshots/csv-upload-mode.png
 ```
 
-## Classification logic
+## Performance Metrics
 
-For each ticker, the app calculates period return, volatility, maximum drawdown, sector average return, and relative performance against the sector.
+For each ticker, the app calculates:
 
-The classification rule is intentionally simple:
+- period return
+- annualized volatility
+- maximum drawdown
+- sector average return
+- return relative to the sector
 
-- Outperforming: beats sector average by at least 3 percentage points and has a positive return
-- Lagging: trails sector average by at least 3 percentage points or has a return below -3 percent
+The most important metric is relative performance:
+
+```text
+stock return - sector average return
+```
+
+That tells us whether a stock is leading or lagging compared with its peers.
+
+## Classification Logic
+
+The classification is intentionally simple. A production finance app might need more advanced models, but a dashboard prototype should start with something transparent.
+
+The app classifies stocks as:
+
+- Outperforming: stock beats its sector average by at least 3 percentage points and has a positive return
+- Lagging: stock trails its sector average by at least 3 percentage points or has a return below -3 percent
 - Neutral: everything else
+
+This rule is easy for a user to understand, easy to test, and easy to modify later.
 
 Suggested screenshot:
 
@@ -76,17 +133,46 @@ Suggested screenshot:
 assets/screenshots/rankings-table.png
 ```
 
-## Building the Streamlit interface
+## Building the Streamlit Interface
 
-The interface has three layers:
+The dashboard has three main interface layers.
 
-- Sidebar controls for data source, sectors, tickers, and date range
-- KPI cards for best stock, top sector, tracked stocks, and volatility
-- Charts and tables for deeper analysis
+First, the sidebar controls the data source. A user can choose:
+
+- sample portfolio data
+- uploaded CSV data
+- live Yahoo Finance data
+
+Second, the top of the dashboard shows quick KPIs:
+
+- best stock
+- top sector
+- tracked stocks
+- average volatility
+
+Third, the main view shows charts and rankings:
+
+- indexed stock price trends
+- sector performance
+- classification mix by sector
+- return vs volatility
+- ticker ranking table
+
+The app defaults to deterministic sample data. That makes the demo reliable, even when live market data is unavailable or rate-limited.
 
 ## Deployment
 
-Streamlit Community Cloud is a good fit because it can deploy directly from GitHub and does not require managing a server. The app defaults to sample data so the live demo remains usable even if the external market data provider is unavailable.
+I deployed the app on Streamlit Community Cloud.
+
+The deployment flow is straightforward:
+
+1. Push the project to GitHub.
+2. Connect the repository to Streamlit Community Cloud.
+3. Select the branch.
+4. Set the main file path to `app.py`.
+5. Deploy.
+
+Streamlit Cloud reads `requirements.txt`, installs the dependencies, and runs the app. There is no server management, no Nginx, and no manual SSL setup.
 
 Suggested screenshot:
 
@@ -94,14 +180,27 @@ Suggested screenshot:
 assets/screenshots/deployed-app.png
 ```
 
-## Next improvements
+## What I Would Improve Next
 
-- Add CSV upload
-- Add user-defined classification thresholds
-- Add benchmark comparison such as SPY
-- Add alerts for sector rotation
-- Add export to Excel
+This version is a strong prototype, but there are obvious next steps:
+
+- add user-defined classification thresholds
+- add benchmark comparison such as SPY
+- add Excel export
+- add sector rotation alerts
+- add a richer stock universe editor
+- support paid market data providers for production use
+
+The Yahoo Finance mode is useful for demos and prototypes, but for a paid production app I would give the client the option to use a dedicated provider such as Polygon, Twelve Data, Alpha Vantage, IEX, or their own internal API.
 
 ## Conclusion
 
-This is a practical example of turning a vague dashboard request into a working prototype: define the data shape, calculate useful metrics, build a focused UI, and deploy it where clients can test it quickly.
+This project is a practical example of turning a broad dashboard request into a working product:
+
+- define the data shape
+- calculate metrics users can understand
+- classify performance with transparent rules
+- build a focused interface
+- deploy a public demo
+
+That is the value of Streamlit for freelance and client-facing work. It lets you move quickly from an idea to a working prototype that people can actually test.
